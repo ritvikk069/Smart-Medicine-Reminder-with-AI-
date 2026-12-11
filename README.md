@@ -1,45 +1,107 @@
-# Smart-Medicine-Reminder-with-AI-
-Smart Medicine Reminder with AI is an intelligent healthcare application that helps users manage medication schedules, receive timely medicine reminders, track dosages, maintain medicine history, and get AI-based assistance for better medication management.
-# 💊 Smart Medicine Reminder with AI
+# Smart Medicine Reminder with AI
 
-Never miss a dose again. An AI-powered medicine reminder that learns your routine, reminds you at the right time, and keeps your family informed.
+A functional academic full-stack application for patient medicine reminders and authorized relative/caregiver monitoring. The supplied workbook in `dataset/Smart_Medicine_Reminder_dataset_Final.xlsx` is used by the Random Forest training pipeline. It is treated as project/demo data; do not use it as a production clinical database.
 
-## ✨ Features
+## Features
 
-- **Smart Scheduling** - Add medicine manually or scan prescription / strip, AI auto-creates schedule
-- **Adaptive Reminders** - Learns your real routine and adjusts reminder time automatically
-- **Voice + App Reminders** - App notification, voice alert, WhatsApp / SMS. Just say "taken"
-- **Missed Dose Detection** - Follow-up reminder + guidance on take late or skip
-- **Refill Alert** - Tracks remaining tablets, reminds 3 days before stock finishes
-- **Drug Safety Check** - Warns about medicine interactions and before / after food rules
-- **Health Insights** - Weekly report of on-time vs missed doses
-- **Family Care Mode** - Family gets alert if critical dose is missed
-- **Multi-User Support** - Manage medicines for parents, kids, and family in one app
+- JWT authentication with patient and relative roles
+- SQLite persistence through SQLAlchemy
+- Medicine CRUD with multiple daily schedule times
+- Web dose check-in: taken, skipped, and historical records
+- Weekly/monthly adherence summaries
+- Random Forest missed-dose prediction with explainable support language
+- Rule-based chatbot for scheduling, reminders, adherence, and safe boundaries
+- Optional Twilio SMS and Resend email integrations with graceful missing-key failures
+- Relative linking by registered email and authorization checks
+- Optional APScheduler process for due reminders
+- Responsive React/Vite dashboard
 
-## 🛠️ Tech Stack
+## Structure
 
-- **Frontend:** React Native / Flutter
-- **Backend:** Node.js / Python FastAPI
-- **Database:** Firebase / PostgreSQL
-- **AI:** OCR for prescription scan, ML for habit learning
-- **Notifications:** FCM, Twilio / WhatsApp API
+- `backend/app.py`: Flask API, models, auth, authorization, and REST routes
+- `backend/ml/`: workbook preprocessing, training, evaluation, and prediction
+- `backend/services/`: Twilio and Resend adapters
+- `backend/seed_demo.py`: synthetic local data generator
+- `frontend/src/`: React routes, pages, API client, auth context, and styles
+- `dataset/`: supplied training workbook
 
-## 🚀 How It Works
+## Run locally
 
-1. User adds medicine or scans prescription
-2. AI extracts medicine name, dose, and timing
-3. App creates personalized schedule
-4. User gets smart reminders at the right time
-5. AI learns habits and sends weekly health report
+### Backend
 
-## 📱 Screenshots
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+python app.py
+```
 
-Add your app screenshots here
+The API runs at `http://localhost:5000`. The database is created automatically on first start.
 
-## 🔧 Installation
+Train and inspect the model explicitly:
 
-```bash
-git clone https://github.com/your-username/smart-medicine-reminder-ai.git
-cd smart-medicine-reminder-ai
+```powershell
+python -m ml.train_model
+```
+
+Generate synthetic demo records (optional):
+
+```powershell
+python seed_demo.py
+```
+
+To run the optional scheduler in another terminal:
+
+```powershell
+python scheduler.py
+```
+
+### Frontend
+
+Install Node.js 20+ first, then:
+
+```powershell
+cd frontend
 npm install
-npm start
+Copy-Item .env.example .env
+npm run dev
+```
+
+Open `http://localhost:5173`.
+
+## Environment variables
+
+`backend/.env.example` contains SQLite, JWT, timezone, Twilio, and Resend settings. Provider credentials never enter frontend code. Without Twilio/Resend settings, reminder requests return a structured `not configured` result and web tracking still works.
+
+## Core API
+
+- `POST /api/auth/register`, `POST /api/auth/login`
+- `GET/PUT /api/users/me`
+- `POST /api/relatives/link`, `GET /api/relatives/patients`
+- `POST/GET/PUT/DELETE /api/medicines`
+- `GET /api/doses/today`, `GET /api/doses/history`
+- `POST /api/doses/:schedule_id/taken`, `POST /api/doses/:schedule_id/skipped`
+- `GET /api/analytics/weekly`, `GET /api/analytics/monthly`
+- `POST /api/predict`, `POST /api/chatbot`, `POST /api/reminders/send`
+
+## ML methodology
+
+The workbook has 10,001 records and 20 columns. The model target is `Missed_Dose`. The training pipeline only uses pre-outcome variables: age, frequency, numeric dose, historical missed count, historical confirmation delay, confirmation channel, and follow-up reminder time. Patient names, contact details, prescription text, and the future target are excluded to reduce leakage and privacy exposure. It reports accuracy, precision, recall, F1, confusion matrix, class distribution, and the selected feature list. The prediction is decision support, not a diagnosis.
+
+## Testing
+
+The backend is structured for Flask test-client coverage. Add provider credentials only in `.env`; mocked Twilio/Resend tests should assert both successful sends and graceful failures. A basic manual acceptance flow is: register, login, add medicine, open Dashboard, mark a dose Taken/Skipped, open History/Analytics, run AI Prediction, and test chatbot safety language.
+
+## Screenshots
+
+_Add screenshots here after running the Vite frontend._
+
+## Future improvements
+
+Background missed-dose reconciliation, refresh-token rotation, timezone-aware per-user schedules, invitation email flow, Alembic migrations, richer chart series, and an external LLM adapter behind a feature flag.
+
+## Disclaimer
+
+This app is an educational reminder and adherence-tracking project. It does not diagnose, prescribe, change dosage, or replace a doctor or pharmacist.
